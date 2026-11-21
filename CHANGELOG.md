@@ -4,6 +4,13 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+## [v0.5.1] - 2026-11-21
+
+### Fixed
+- **含中文的工作区 `/api/status`、`/api/history`、`/api/sync/status` 全 500（严重）**：`GitService._git()` 的 `subprocess.run(text=True)` 未指定 encoding，Windows 上按 locale（GBK）解码，而 `core.quotepath=false` 使 git 输出 UTF-8 原始字节的中文名（路径/文件名/提交信息），GBK 解码失败炸掉 subprocess 读线程致 `stdout=None`，上层 `.strip()` 抛 `AttributeError: NoneType`。现显式 `encoding="utf-8", errors="replace"` 并对 stdout/stderr 加 None 防御；DESIGN 11.2 坑点表同步记录（新增子进程调用必须显式 UTF-8）
+
+---
+
 ## [v0.5.0] - 2026-11-21
 
 ### Added

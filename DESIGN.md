@@ -1,6 +1,6 @@
 # VanillaEditor 设计文档
 
-> 版本：v0.5.0 ｜ 最后更新：2026-11-21
+> 版本：v0.5.1 ｜ 最后更新：2026-11-21
 
 ---
 
@@ -2241,6 +2241,7 @@ curl -X POST http://localhost:58446/api/auth/init -H 'Content-Type: application/
 | 前端缓存旧 JS | Windows 浏览器强缓存 | 改完 `app.js` 后 Ctrl+Shift+R 强制刷新 |
 | 工作区目录权限不足 | 运行 VE 的用户对目标目录无写权限 | 检查 `chmod` / Windows 安全属性 |
 | 多设备同步冲突 | 两台设备同时修改同一行 | 见 10.2 冲突解决流程，手动合并后 `git add + commit` |
+| 含中文的工作区 `/api/status`、`/api/history`、`/api/sync/status` 全 500，日志见 subprocess `_readerthread` UnicodeDecodeError (gbk) | Windows 上 `subprocess.run(text=True)` 未指定 encoding 时按 locale（GBK）解码，而 `-c core.quotepath=false`（v0.4.0 引入）使 git 输出 UTF-8 原始字节的中文名，GBK 解码失败致 `stdout=None` | `GitService._git()` 显式 `encoding="utf-8", errors="replace"`（v0.5.1 修复）；新增子进程调用必须显式指定 UTF-8 编码 |
 
 ### 11.3 架构决策记录（ADR）
 

@@ -154,11 +154,14 @@ class GitService:
     # ── git operations ──────────────────────────────────────────
 
     def _git(self, repo_path, *args):
+        # 显式 UTF-8：quotepath=false 时 git 输出 UTF-8 原始字节的中文名，
+        # Windows 上 text=True 默认按 locale（GBK）解码会炸 reader 线程致 stdout=None（DESIGN 11.2）
         result = subprocess.run(
             ["git", "-c", "core.quotepath=false"] + list(args),
-            cwd=repo_path, capture_output=True, text=True
+            cwd=repo_path, capture_output=True, text=True,
+            encoding="utf-8", errors="replace"
         )
-        return result.returncode, result.stdout, result.stderr
+        return result.returncode, result.stdout or "", result.stderr or ""
 
     def status(self, username, doc_id):
         repo_path = self.ensure_repo(username, doc_id)
