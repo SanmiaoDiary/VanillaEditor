@@ -19,6 +19,9 @@ body { overflow: hidden; }
 .ve-sidebar .panel { flex: 1 1 auto; min-width: 0; width: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--bs-body-bg); }
 @media (max-width: 991.98px) {
   .ve-sidebar { width: 100% !important; }
+  /* 移动端（v0.5.2）：设置页左侧 200px 分组菜单列隐藏——分组切换由右侧设置 offcanvas（顶栏汉堡）承担，
+     内容卡片占全宽；桌面端（≥992px）保留常驻左列（DESIGN 3.4/3.6） */
+  .ve-setting-sidebar { display: none !important; }
 }
 
 .ve-tree-item { display: flex; align-items: center; padding: 4px 10px; cursor: pointer; gap: 6px; font-size: 13px; color: var(--bs-body-color); }

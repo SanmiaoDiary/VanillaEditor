@@ -27,6 +27,10 @@
 
 ## 更新日志
 
+### v0.5.3 — 2026-11-28
+
+**chore:** 移动端设置页隐藏左侧 200px 分组菜单列（v0.5.2 用户反馈修订）——分组切换全部由右侧设置 offcanvas 承担、内容卡片全宽；移除临时加的抽屉内「分组」收起按钮（`veSettingSidebarToggleMobile`）；桌面端左列 + chevron 不变
+
 ### v0.5.2 — 2026-11-27
 
 **fix:** 移动端四问题——工具条资源管理器按钮首次点击不打开抽屉（setPanel 改以 offcanvas 实际 show 状态判定开/收，重建后恢复/清理）；设置分组 offcanvas 打不开（#veSettingsToggler 双重监听先开后关，去重至全局委托）；分组菜单无移动端收起入口（分组 offcanvas 顶部加收起/展开行，与桌面 chevron 共用状态）；顶栏 chevron 错位（桌面移 logo 左侧 d-lg-block，移动端隐藏，logo 严格居中）

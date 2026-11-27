@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.2';
+const VE_VERSION = 'v0.5.3';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -2432,12 +2432,6 @@ async function renderSetting() {
         '<h6 class="offcanvas-title text-uppercase text-secondary" id="veSettingsMenuOffcanvasLabel" style="font-size:11px;letter-spacing:1px">设置</h6>' +
         '<button type="button" class="btn-close" id="veSettingsMenuClose" aria-label="关闭"></button>' +
       '</div>' +
-      '<div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom border-secondary-subtle">' +
-        '<span class="text-uppercase text-secondary" style="font-size:11px;letter-spacing:1px;flex-grow-1">分组</span>' +
-        '<button class="btn btn-sm btn-outline-secondary py-0" type="button" id="veSettingSidebarToggleMobile" title="收起/展开左侧分组菜单">' +
-          '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
-        '</button>' +
-      '</div>' +
       '<div class="offcanvas-body p-0">' +
         '<ul class="list-unstyled mb-0">' +
           menuItems.map(m => '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#" onclick="switchSettingTab(\'' + m.id + '\');closeSettingsMenu()"><i class="bi bi-' + m.icon + ' me-2"></i>' + m.label + '</a></li>').join('') +
@@ -2486,8 +2480,6 @@ async function renderSetting() {
     e.preventDefault();
     toggleSettingSidebar();
   });
-  const ssbm = document.getElementById('veSettingSidebarToggleMobile');
-  if (ssbm) ssbm.addEventListener('click', () => toggleSettingSidebar());
   document.addEventListener('click', e => {
     if (!e.target.closest('#veSettingsMenuOffcanvas') && !e.target.closest('#veSettingsToggler') && !e.target.closest('#veSettingSidebarToggle')) {
       closeSettingsMenu();
@@ -2527,11 +2519,9 @@ function toggleSettingSidebar() {
   localStorage.setItem('ve_setting_sidebar_collapsed', settingSidebarCollapsed ? '1' : '0');
   const sidebar = document.getElementById('veSettingSidebar');
   if (sidebar) sidebar.style.display = settingSidebarCollapsed ? 'none' : '';
-  // 桌面顶栏收起按钮与移动端抽屉内收起按钮（v0.5.2）共用图标状态
-  ['veSettingSidebarToggle', 'veSettingSidebarToggleMobile'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.innerHTML = '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>';
-  });
+  // 桌面顶栏收起按钮（移动端左侧列已隐藏，v0.5.2）
+  const btn = document.getElementById('veSettingSidebarToggle');
+  if (btn) btn.innerHTML = '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>';
 }
 
 async function loadWorkspaceStats() {

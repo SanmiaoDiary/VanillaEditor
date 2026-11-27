@@ -4,6 +4,15 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.5.3] - 2026-11-28
+
+### Changed
+- **移动端设置页隐藏左侧 200px 分组菜单列**（按用户反馈修订 v0.5.2 方案）：分组切换全部由右侧设置 offcanvas（顶栏汉堡）承担，内容卡片占全宽；移除 v0.5.2 临时加的「分组」行内嵌收起/展开按钮（`veSettingSidebarToggleMobile`，左列已不存在，该按钮失去意义）；桌面端（≥992px）常驻左列 + 顶栏左位 chevron 不变。CSS：`.ve-setting-sidebar` 移动端 `display:none`（app.css 媒体查询）
+
+---
+
 ## [v0.5.2] - 2026-11-27
 
 ### Fixed
