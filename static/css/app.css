@@ -219,3 +219,8 @@ body { overflow: hidden; }
 .ve-ai-ops { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .ve-ai-input { flex-shrink: 0; background: var(--bs-body-bg); }
 .ve-ai-input textarea { resize: none; }
+
+/* 设置页顶栏（v0.5.2）：移动端 logo 严格居中 —— 左侧占位块与右侧汉堡按钮等宽 */
+/* 移动端：宽度与右侧 navbar-toggler（44px）对称；桌面端隐藏（chevron 按钮接管左位） */
+.ve-settings-hamburger-spacer { width: 44px; }
+@media (min-width: 992px) { .ve-settings-hamburger-spacer { display: none; } }

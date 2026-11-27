@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.1';
+const VE_VERSION = 'v0.5.2';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -787,17 +787,28 @@ async function removeRemote(name) {
 
 // ── Menu actions ─────────────────────────────────────────────
 function setPanel(panel) {
-  // 再次点击当前激活面板 → 收起抽屉；否则切换面板并打开（移动端用 Bootstrap 原生 Offcanvas API，
-  // 避免手造 backdrop 与 Offcanvas 实例状态冲突导致的遮罩残留）
+  // 移动端面板按钮：点击"非展开"状态 → 打开抽屉；再次点击"当前已展开"面板的按钮 → 收起。
+  // 注意（v0.5.2）：renderEditor() 会整体重建 #app（含 veSidebar offcanvas 本体），
+  // 因此必须在重建前记录旧元素的 show 状态作为判定依据，重建后按需恢复/清理，
+  // 否则新元素恒为 show=false 导致"第二次点击被误判为打开"而永远收不起来。
   const wasActive = activePanel === panel;
+  const oldEl = document.getElementById('veSidebar');
+  const wasShown = !!(oldEl && oldEl.classList.contains('show'));
   activePanel = panel;
   renderEditor();
-  if (window.innerWidth < 992) {
-    const el = document.getElementById('veSidebar');
-    if (!el || !window.bootstrap || !window.bootstrap.Offcanvas) return;
-    const oc = window.bootstrap.Offcanvas.getOrCreateInstance(el);
-    if (wasActive) oc.hide();
-    else oc.show();
+  if (window.innerWidth >= 992) return;
+  const el = document.getElementById('veSidebar');
+  if (!el || !window.bootstrap || !window.bootstrap.Offcanvas) return;
+  const oc = window.bootstrap.Offcanvas.getOrCreateInstance(el);
+  if (wasActive && wasShown) {
+    // 再次点击当前面板 → 收起：重绘已丢弃 show 类，清掉 backdrop 残留（v0.4.4 同类防御）
+    document.querySelector('.offcanvas-backdrop')?.remove();
+    document.body.classList.remove('modal-open');
+  } else if (wasShown) {
+    // 打开状态下切换面板（files→git 等）：重绘后补回 show 类保持抽屉打开（backdrop 在 body 上未受影响）
+    el.classList.add('show');
+  } else {
+    oc.show();
   }
 }
 
@@ -2392,12 +2403,13 @@ async function renderSetting() {
   app.innerHTML =
     '<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom border-secondary-subtle px-2 py-1 flex-shrink-0">' +
       '<div class="container-fluid">' +
-        '<a class="navbar-brand ve-brand mb-0" href="#/editor"><i class="bi bi-journal-richtext me-1"></i><span class="ve-logo-text">VanillaEditor</span></a>' +
+        '<button class="btn btn-sm btn-outline-secondary border-0 shadow-none d-none d-lg-block me-2" type="button" id="veSettingSidebarToggle" title="收起/展开侧边栏">' +
+          '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
+        '</button>' +
+        '<span class="ve-settings-hamburger-spacer d-lg-none"></span>' +
+        '<a class="navbar-brand ve-brand mb-0 mx-lg-0 mx-auto" href="#/editor"><i class="bi bi-journal-richtext me-1"></i><span class="ve-logo-text">VanillaEditor</span></a>' +
         '<button class="navbar-toggler border-0 shadow-none d-lg-none" type="button" id="veSettingsToggler" aria-label="展开菜单">' +
           '<i class="bi bi-list"></i>' +
-        '</button>' +
-        '<button class="btn btn-sm btn-outline-secondary border-0 shadow-none me-2" type="button" id="veSettingSidebarToggle" title="收起/展开侧边栏">' +
-          '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
         '</button>' +
         '<div class="collapse navbar-collapse" id="veSettingsNav">' +
           '<ul class="navbar-nav me-auto">' +
@@ -2415,10 +2427,16 @@ async function renderSetting() {
         '</div>' +
       '</div>' +
     '</nav>' +
-    '<div class="offcanvas offcanvas-end d-lg-none" tabindex="-1" id="veSettingsMenuOffcanvas" aria-labelledby="veSettingsMenuOffcanvasLabel">' +
+      '<div class="offcanvas offcanvas-end d-lg-none" tabindex="-1" id="veSettingsMenuOffcanvas" aria-labelledby="veSettingsMenuOffcanvasLabel">' +
       '<div class="offcanvas-header border-bottom border-secondary-subtle">' +
         '<h6 class="offcanvas-title text-uppercase text-secondary" id="veSettingsMenuOffcanvasLabel" style="font-size:11px;letter-spacing:1px">设置</h6>' +
         '<button type="button" class="btn-close" id="veSettingsMenuClose" aria-label="关闭"></button>' +
+      '</div>' +
+      '<div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom border-secondary-subtle">' +
+        '<span class="text-uppercase text-secondary" style="font-size:11px;letter-spacing:1px;flex-grow-1">分组</span>' +
+        '<button class="btn btn-sm btn-outline-secondary py-0" type="button" id="veSettingSidebarToggleMobile" title="收起/展开左侧分组菜单">' +
+          '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
+        '</button>' +
       '</div>' +
       '<div class="offcanvas-body p-0">' +
         '<ul class="list-unstyled mb-0">' +
@@ -2459,30 +2477,17 @@ async function renderSetting() {
     '</div>';
 
   const sc = document.getElementById('veSettingsMenuClose');
-  const st = document.getElementById('veSettingsToggler');
   if (sc) sc.addEventListener('click', closeSettingsMenu);
-  if (st) st.addEventListener('click', e => {
-    e.preventDefault();
-    const el = document.getElementById('veSettingsMenuOffcanvas');
-    if (!el) return;
-    if (el.classList.contains('show')) {
-      el.classList.remove('show');
-      document.querySelector('.offcanvas-backdrop')?.remove();
-      document.body.classList.remove('modal-open');
-    } else {
-      el.classList.add('show');
-      const bp = document.createElement('div');
-      bp.className = 'offcanvas-backdrop fade';
-      document.body.appendChild(bp);
-      requestAnimationFrame(() => bp.classList.add('show'));
-      document.body.classList.add('modal-open');
-    }
-  });
+  // 汉堡按钮 #veSettingsToggler 的开合由全局委托监听器处理（initOffcanvasDelegate 同块，见 865 行）；
+  // v0.5.2 修复：此前此处又注册了一个同名监听器，两次 toggle 互相抵消（先开后关），
+  // 导致移动端设置分组抽屉永远打不开、分组菜单收起按钮无从进入。
   const ssb = document.getElementById('veSettingSidebarToggle');
   if (ssb) ssb.addEventListener('click', e => {
     e.preventDefault();
     toggleSettingSidebar();
   });
+  const ssbm = document.getElementById('veSettingSidebarToggleMobile');
+  if (ssbm) ssbm.addEventListener('click', () => toggleSettingSidebar());
   document.addEventListener('click', e => {
     if (!e.target.closest('#veSettingsMenuOffcanvas') && !e.target.closest('#veSettingsToggler') && !e.target.closest('#veSettingSidebarToggle')) {
       closeSettingsMenu();
@@ -2522,8 +2527,11 @@ function toggleSettingSidebar() {
   localStorage.setItem('ve_setting_sidebar_collapsed', settingSidebarCollapsed ? '1' : '0');
   const sidebar = document.getElementById('veSettingSidebar');
   if (sidebar) sidebar.style.display = settingSidebarCollapsed ? 'none' : '';
-  const btn = document.getElementById('veSettingSidebarToggle');
-  if (btn) btn.innerHTML = '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>';
+  // 桌面顶栏收起按钮与移动端抽屉内收起按钮（v0.5.2）共用图标状态
+  ['veSettingSidebarToggle', 'veSettingSidebarToggleMobile'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.innerHTML = '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>';
+  });
 }
 
 async function loadWorkspaceStats() {

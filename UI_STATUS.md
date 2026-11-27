@@ -50,6 +50,8 @@
   修复：删除"暂无文档，点击右上角新建"残留区块（docs 模式废弃后 /api/docs 永远为空，DESIGN 3.3.1 mockup 同步移除 DOCUMENTS 分组）；"显示隐藏文件"开关此前只写 localStorage 未在渲染时过滤，现文件树按 `ve_show_hidden` 过滤 `.` 开头路径段并实时生效
 
 - [x] **14. 移动端三问题：工具条图标/点击无效、扩展开关锁死页面、textarea 未填满**（DESIGN 3.6）✅ v0.4.4
+- [x] **15. 移动端四问题：工具条资源管理器按钮点击不开抽屉、设置分组 offcanvas 打不开、分组菜单无移动端收起入口、设置顶栏 chevron 错位**（DESIGN 3.6）✅ v0.5.2
+  修复：① `setPanel` 移动端开/收判定改以 offcanvas 实际 show 状态为据（activePanel 判定在 renderEditor 重建后恒为 false，导致"开"永远不触发），重建前记录旧元素状态、重建后恢复/清理 + backdrop 残留防御；② `#veSettingsToggler` 在 renderSetting 与全局委托监听器各注册一个开合监听、两次 toggle 互相抵消（先开后关），移除 renderSetting 内重复监听；③ 设置分组 offcanvas 顶部新增「分组」行内嵌收起/展开按钮（与桌面 chevron 共用图标状态与 localStorage 持久化）；④ 桌面 chevron 按钮移至 logo 左侧（`d-none d-lg-block`）移动端隐藏，logo 移动端严格居中（左侧 44px 占位块与右侧汉堡等宽 + `mx-auto`）
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

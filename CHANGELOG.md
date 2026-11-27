@@ -4,6 +4,16 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+## [v0.5.2] - 2026-11-27
+
+### Fixed
+- **移动端编辑器工具条「文件资源管理器」按钮点击不打开抽屉**：`setPanel` 旧逻辑以 activePanel 判定开/收，默认 activePanel=files 使首次点击被误判为「收起」看似无反应；现改以 offcanvas 实际 show 状态判定（重建前记录旧元素状态，重建后恢复/清理），并补 backdrop 残留防御
+- **移动端设置分组 offcanvas 打不开**：汉堡按钮 #veSettingsToggler 在 renderSetting 与全局委托监听器各注册了一个开合监听，两次 toggle 互相抵消（先开后关）；移除 renderSetting 内的重复监听，统一由全局委托处理
+- **移动端设置页左侧分组菜单无收起入口**：分组 offcanvas 顶部新增「分组」行内嵌收起/展开按钮（与桌面顶栏 chevron 共用图标状态、共用 localStorage 持久化）
+- **移动端设置页顶栏 chevron 收起按钮错位**：原位于 logo 右侧（桌面专属功能却在移动端可见）；现桌面端移到 logo 左侧（`d-none d-lg-block`），移动端隐藏；logo 移动端严格居中（左侧占位块与右侧汉堡等宽 44px，`mx-auto`）
+
+---
+
 ## [v0.5.1] - 2026-11-21
 
 ### Fixed

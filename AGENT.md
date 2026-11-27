@@ -27,6 +27,10 @@
 
 ## 更新日志
 
+### v0.5.2 — 2026-11-27
+
+**fix:** 移动端四问题——工具条资源管理器按钮首次点击不打开抽屉（setPanel 改以 offcanvas 实际 show 状态判定开/收，重建后恢复/清理）；设置分组 offcanvas 打不开（#veSettingsToggler 双重监听先开后关，去重至全局委托）；分组菜单无移动端收起入口（分组 offcanvas 顶部加收起/展开行，与桌面 chevron 共用状态）；顶栏 chevron 错位（桌面移 logo 左侧 d-lg-block，移动端隐藏，logo 严格居中）
+
 ### v0.5.1 — 2026-11-21
 
 **fix:** 中文工作区 git 输出 GBK 解码崩溃——`_git()` 显式 `encoding="utf-8", errors="replace"` + stdout/stderr None 防御（Windows text=True 默认 GBK，quotepath=false 后 git 输出 UTF-8 中文字节，解码炸线程致 status/history/sync 全 500）；DESIGN 11.2 坑点表记录
