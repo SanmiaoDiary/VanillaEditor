@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.5';
+const VE_VERSION = 'v0.5.6';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -1210,7 +1210,11 @@ function applyLayout() {
   const sb = document.getElementById('veSidebar');
   if (sb) sb.style.width = layout.sidebarW + 'px';
   const ed = document.getElementById('veEditorPane');
-  if (ed) ed.style.flex = '0 0 ' + layout.editorPct + '%';
+  if (!ed) return;
+  // v0.5.6：移动端（<768px）为编辑/预览二选一全屏，pane 需 flex:1 占满——
+  // 不应用桌面保存的分屏比例（旧代码无条件设 flex:0 0 editorPct%，把编辑 pane 钉在半屏）
+  if (window.innerWidth < 768) { ed.style.flex = ''; return; }
+  ed.style.flex = '0 0 ' + layout.editorPct + '%';
 }
 
 function initResizers() {
@@ -1938,6 +1942,10 @@ function applyTheme() {
 
 // ── Editor page ──────────────────────────────────────────────
 function renderEditor() {
+  // v0.5.6：移动端（<768px）布局为编辑/预览二选一全屏（DESIGN 3.6），
+  // 由 mobilePreviewMode 决定，不受桌面"默认工作区布局"设置影响——
+  // 旧代码渲染时只看 layoutMode，移动端也渲染上下分屏导致编辑区只占半屏
+  const effLayout = window.innerWidth < 768 ? (mobilePreviewMode ? 'preview-only' : 'editor-only') : layoutMode;
   // 防御：清理残留的 offcanvas backdrop（重绘时 offcanvas DOM 被替换，Bootstrap 遮罩可能残留锁死页面）
   const liveDrawer = document.querySelector('.offcanvas.show');
   if (!liveDrawer) {
@@ -2242,7 +2250,7 @@ function renderEditor() {
           ) +
         '</div>' +
         '<div class="ve-split">' +
-          '<div class="pane d-flex flex-column ve-edp' + (layoutMode === 'preview-only' ? ' d-none' : '') + '" id="veEditorPane">' +
+          '<div class="pane d-flex flex-column ve-edp' + (effLayout === 'preview-only' ? ' d-none' : '') + '" id="veEditorPane">' +
             '<div class="ve-editor-area">' +
               '<div class="ve-lngutter"><div class="ve-lngutter-inner" id="veLnNums"></div></div>' +
               '<div class="ve-editor-scroll">' +
@@ -2251,9 +2259,11 @@ function renderEditor() {
               '</div>' +
             '</div>' +
           '</div>' +
-          (layoutMode !== 'editor-only' ?
-            (layoutMode === 'default' ? '<div class="ve-resizer ve-resizer-v d-none d-md-block" id="veSplitResizer" title="拖动调整编辑/预览宽度"></div>' : '') +
-            '<div class="pane ve-preview" id="vePreview"><div class="ve-scroll">' + parseMd(editor.content || '') + '</div></div>' : '') +
+          // v0.5.6：移动端（<768px）双 pane 始终渲染、以 d-none 切换（编辑/预览二选一全屏），
+          // 否则 editor-only 初始态下 #vePreview 不在 DOM，「预览」按钮无处可切
+          (effLayout !== 'editor-only' || window.innerWidth < 768 ?
+            (effLayout === 'default' ? '<div class="ve-resizer ve-resizer-v d-none d-md-block" id="veSplitResizer" title="拖动调整编辑/预览宽度"></div>' : '') +
+            '<div class="pane ve-preview' + (window.innerWidth < 768 && !mobilePreviewMode ? ' d-none' : '') + '" id="vePreview"><div class="ve-scroll">' + parseMd(editor.content || '') + '</div></div>' : '') +
         '</div>' +
       '</main>' +
     '</div>' +
@@ -2276,7 +2286,7 @@ function renderEditor() {
       editor.content = e.target.value;
       editor.unsaved = true;
       const pv = document.getElementById('vePreview');
-      if (pv && layoutMode !== 'editor-only') {
+      if (pv && effLayout !== 'editor-only') {
         const scrollEl = pv.querySelector('.ve-scroll');
         if (scrollEl) scrollEl.innerHTML = parseMd(editor.content);
         else pv.innerHTML = '<div class="ve-scroll">' + parseMd(editor.content) + '</div>';
@@ -2431,11 +2441,11 @@ async function renderSetting() {
       '</div>' +
       '<div class="offcanvas-body p-0">' +
         '<ul class="list-unstyled mb-0">' +
-          menuItems.map(m => '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#" onclick="switchSettingTab(\'' + m.id + '\');closeSettingsMenu()"><i class="bi bi-' + m.icon + ' me-2"></i>' + m.label + '</a></li>').join('') +
+          menuItems.map(m => '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#" onclick="switchSettingTab(\'' + m.id + '\');closeSettingsMenu();return false"><i class="bi bi-' + m.icon + ' me-2"></i>' + m.label + '</a></li>').join('') +
           '<li><hr class="dropdown-divider my-0"></li>' +
-          '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#/editor"><i class="bi bi-pencil-square me-2"></i>编辑器</a></li>' +
+          '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#/editor" onclick="closeSettingsMenu()"><i class="bi bi-pencil-square me-2"></i>编辑器</a></li>' +
           '<li><hr class="dropdown-divider my-0"></li>' +
-          '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>' +
+          '<li><a class="dropdown-item d-block py-3 px-4 text-body" href="#" onclick="logout();closeSettingsMenu();return false"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>' +
         '</ul>' +
       '</div>' +
     '</div>' +

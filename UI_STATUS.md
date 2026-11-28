@@ -57,6 +57,8 @@
   修复：① chevron 移出顶栏，放侧栏头部「设置」标题左侧（左对齐）；② 收起改缩为 48px 窄条（仅剩展开按钮）——旧方案 `display:none` 使按钮随列消失、收起后无展开入口；③ 设置页顶栏"设置"链接移除 `active`（与"编辑器"同色）；④ `.ve-brand` 默认色改 `--ve-accent`、hover 改 `--bs-secondary-color`（原默认灰/hover 青，用户反馈"反了"）
 - [x] **17. 移动端底部状态栏挤爆换行/溢出**（DESIGN 3.6）✅ v0.5.5
   修复：版本号与时钟 <768px 隐藏（`d-none d-md-inline`，编辑器/设置两页状态栏统一），保留分支/未保存/字数/行列/全屏按钮；间距移动端收紧 8px（覆盖 `gap-3`）+ `span` nowrap 防换行溢出
+- [x] **18. 移动端设置抽屉点菜单跳编辑器、编辑区只占半屏**（DESIGN 3.6）✅ v0.5.6
+  修复：① 抽屉菜单项 `<a href="#">` 漏 `return false`——点击后 hash=`#` 走 Router 未知路由回退被重定向到编辑器；② 渲染层按 `mobilePreviewMode` 实装 <768px 编辑/预览二选一（双 pane 常驻 DOM 以 d-none 切换，editor-only 初始态预览 pane 不在 DOM 导致「预览」按钮无处可切），`applyLayout` 移动端不应用桌面分屏比例（旧 inline `flex:0 0 50%` 钉死半屏）
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

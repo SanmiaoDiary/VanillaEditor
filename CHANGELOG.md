@@ -10,6 +10,16 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.5.6] - 2026-11-28
+
+### Fixed
+- **移动端设置抽屉点菜单跳回编辑器**：菜单项 `<a href="#">` 漏 `return false`，点击后 hash 变 `#` 触发 Router 未知路由回退登录页→已登录被重定向编辑器；补齐（对齐编辑器页抽屉写法），"退出登录"项同步补 `closeSettingsMenu`
+- **移动端编辑区只占半屏**：`renderEditor` 渲染分屏只看桌面 `layoutMode`，移动端"编辑/预览二选一"仅在手动点切换按钮时生效；且 `applyLayout` 无条件把桌面保存的分屏比例（`flex:0 0 editorPct%`）应用到编辑 pane，钉死半屏。现渲染层按 `mobilePreviewMode` 决定（双 pane 常驻 DOM 以 d-none 切换，修复 editor-only 初始态下预览 pane 不在 DOM 无法切换的问题），`applyLayout` 移动端不应用分屏比例
+
+---
+
 ## [v0.5.5] - 2026-11-28
 
 ### Fixed
