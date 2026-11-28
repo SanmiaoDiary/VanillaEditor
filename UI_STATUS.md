@@ -59,6 +59,9 @@
   修复：版本号与时钟 <768px 隐藏（`d-none d-md-inline`，编辑器/设置两页状态栏统一），保留分支/未保存/字数/行列/全屏按钮；间距移动端收紧 8px（覆盖 `gap-3`）+ `span` nowrap 防换行溢出
 - [x] **18. 移动端设置抽屉点菜单跳编辑器、编辑区只占半屏**（DESIGN 3.6）✅ v0.5.6
   修复：① 抽屉菜单项 `<a href="#">` 漏 `return false`——点击后 hash=`#` 走 Router 未知路由回退被重定向到编辑器；② 渲染层按 `mobilePreviewMode` 实装 <768px 编辑/预览二选一（双 pane 常驻 DOM 以 d-none 切换，editor-only 初始态预览 pane 不在 DOM 导致「预览」按钮无处可切），`applyLayout` 移动端不应用桌面分屏比例（旧 inline `flex:0 0 50%` 钉死半屏）
+- [x] **19. 上次工作区跨设备自动恢复 + 设置页贡献图初次空白**（DESIGN 4.3.5/4.9.2）✅ v0.6.0
+  实现：服务端 `data/<user>/last_workspace.json` + `GET/POST /api/workspace/last`（openFile/openWorkspace 异步上报）；#/editor 恢复链改为 服务端 last → 该工作区 ui → localStorage → 兜底（顺带修回退分支 return true 跳过渲染）；工作区不可用时记录自动失效。修复 renderSetting 初次渲染不对默认"工作台"tab 调 loadWorkspaceStats 的缺陷（贡献图首次可见）。
+  ⚠️ 实测揪出更深的三重叠加 bug（统计自 v0.4.4 起从未工作）：`_load_stats`/`_save_stats` 缺函数内 `import json as _json`（stats 文件存在即 500）；`/api/stats/report` 免鉴权端点带 token 上报全落 guest.json（g.username 未定义，现 Bearer JWT 优先归属）；初次不加载。修复后热力图 364 格实测渲染
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.6';
+const VE_VERSION = 'v0.6.0';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -370,6 +370,7 @@ async function openWorkspace(path) {
   const r = await apiFetch('/workspaces', { method: 'POST', body: JSON.stringify({ path }) });
   if (r && r.id) {
     toast('工作区已打开：' + r.name, 'ok');
+    apiFetch('/workspace/last', { method: 'POST', body: JSON.stringify({ doc_id: r.id }) }).catch(() => {});
     await loadWorkspaces();
     renderEditor();
   } else {
@@ -575,6 +576,8 @@ window.addEventListener('focus', () => { if (auth.isLoggedIn) loadSyncStatus(); 
 async function openFile(docId, filePath) {
   editor.activeDocId = docId;
   editor.activeFilePath = filePath;
+  // 记录"上次工作区"（跨设备自动恢复，DESIGN 4.3.5）：fire-and-forget 不阻塞打开
+  apiFetch('/workspace/last', { method: 'POST', body: JSON.stringify({ doc_id: docId }) }).catch(() => {});
   const r = await apiFetch('/files/' + docId + '/' + encodeURIComponent(filePath));
   if (r) {
     editor.content = r.content;
@@ -2502,6 +2505,9 @@ async function renderSetting() {
   if (currentSettingTab === 'ai') {
     loadAiSettings();
   }
+  if (currentSettingTab === 'workspace') {
+    loadWorkspaceStats();  // v0.6.0 修复：默认 tab 即工作台，初次渲染也要加载（此前统计卡/热力图空白）
+  }
 }
 
 function switchSettingTab(tab) {
@@ -3007,10 +3013,15 @@ Router.register('#/login', () => {
 });
 Router.register('#/editor', async () => {
   if (!auth.isLoggedIn) { Router.go('#/login'); return; }
-  // 先尝试从服务器加载工作区状态
-  const restored = await restoreWorkspaceState();
-  // 回退到 localStorage
+  // v0.6.0 恢复顺序（DESIGN 4.3.5）：
+  // ① 服务端"上次工作区"记录（跨设备）→ ② 该工作区服务端 ui 状态（tabs/滚动，.ve 在服务器上一份、跨浏览器共享）
+  // → ③ localStorage ve_tab_state 回退 → ④ 兜底（loadFiles 取第一个工作区）
+  let lastWs = null;
+  try { lastWs = await apiFetch('/workspace/last'); } catch (e) {}
+  if (lastWs && lastWs.doc_id) editor.activeDocId = lastWs.doc_id;
+  const restored = editor.activeDocId ? await restoreWorkspaceState() : false;
   if (!restored) {
+    // localStorage 回退（v0.6.0 修复：原内联版本 `return true` 提前退出跳过渲染）
     try {
       const raw = localStorage.getItem('ve_tab_state');
       if (raw) {
@@ -3018,22 +3029,20 @@ Router.register('#/editor', async () => {
         if (state.tabs && state.tabs.length > 0) {
           openTabs = state.tabs;
           activeTabId = state.activeTabId;
-          if (openTabs.length > 0) {
-            const first = openTabs.find(t => t.id === activeTabId) || openTabs[0];
+          const first = openTabs.find(t => t.id === activeTabId) || openTabs[0];
+          if (first) {
             editor.activeDocId = first.docId;
             editor.activeFilePath = first.filePath;
             editor.content = first.content || '';
             editor.unsaved = false; // 持久化恢复不采纳 unsaved
           }
-          return true;
         }
       }
     } catch (e) {}
   }
   renderEditor();
   await Promise.all([loadFiles(), loadWorkspaces()]);
-  if (!restored && editor.activeFilePath) renderEditor();
-  else if (restored && openTabs.length > 0) {
+  if (restored && openTabs.length > 0) {
     const active = openTabs.find(t => t.id === activeTabId) || openTabs[0];
     if (active) {
       editor.activeDocId = active.docId;
@@ -3048,6 +3057,13 @@ Router.register('#/editor', async () => {
         }, 100);
       }
     }
+  } else if (editor.activeDocId && openTabs.length === 0 && !editor.activeFilePath) {
+    // 上次工作区存在但从未保存过 ui 状态（如刚打开未开文件）：自动展开其文件树，不强制打开文件（DESIGN 4.3.5）
+    expandedWorkspaces[editor.activeDocId] = true;
+    if (!wsFileCache[editor.activeDocId]) {
+      try { wsFileCache[editor.activeDocId] = await apiFetch('/files/' + editor.activeDocId) || []; } catch (e) { wsFileCache[editor.activeDocId] = []; }
+    }
+    renderEditor();
   }
 });
 Router.register('#/setting', async () => {

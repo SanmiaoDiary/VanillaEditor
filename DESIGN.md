@@ -1,6 +1,6 @@
 # VanillaEditor 设计文档
 
-> 版本：v0.5.6 ｜ 最后更新：2026-11-28
+> 版本：v0.6.0 ｜ 最后更新：2026-11-28
 
 ---
 
@@ -1297,6 +1297,31 @@ AI 扩展的配置入口（功能设计见 4.10）：上半部分为内置助手
 4. **自动排除敏感目录** — 扫描与初始化时排除 `.git`、`.ve`、`.svn`、`__pycache__`、`node_modules`、`.venv` 等（完整规则见 10.3；`.ve` 的排除由自动写入的 `.gitignore` 保证，见 4.3.2）
 5. **与旧 docs 模型的关系** — 统一为"工作区"一个概念：工作区内的文件即原来 docs 模型中的文件，`doc_id` 即工作区标识，不再存在"复制到 `data/` 下的用户仓库"
 
+#### 4.3.5 上次工作区自动恢复（v0.6.0）
+
+用户登录进编辑器时**自动定位并恢复上次使用的工作区**，跨设备生效（同一账号从任何设备/浏览器登录表现一致）。
+
+**存储**：`data/<username>/last_workspace.json`（`{doc_id, updated_at}`，服务端 per-user 一份——跨设备语义的关键；浏览器 localStorage 不满足跨设备）。
+
+**记录时机**：每次成功 `openFile`（打开文件即活跃信号）与 `openWorkspace`（打开新工作区）时，前端异步 `POST /api/workspace/last`（fire-and-forget，不阻塞）。
+
+**恢复流程**（`#/editor` 路由）：
+
+```
+GET /api/workspace/last
+    ↓ 有记录且工作区可用（校验注册表 + source_path 可达）
+editor.activeDocId = doc_id
+    ↓
+restoreWorkspaceState()（该工作区 .ve/ve_workspace.json 的 ui 状态：
+  标签页/活动标签/展开状态/滚动位置——原地模式下 .ve 在服务器上仅一份，跨设备共享）
+    ↓ 失败（该工作区从未保存过状态）
+自动展开该工作区文件树（toggleWorkspace），不强制打开文件
+    ↓ 无 last 记录（新用户/记录不可用）
+回退浏览器 localStorage ve_tab_state → 再回退取第一个工作区（现有链保留）
+```
+
+**可用性防御**：记录指向的工作区被关闭/源目录消失时，`GET` 返回空并自动清除记录，前端走回退链。
+
 ### 4.4 版本管理系统（Git）
 
 #### 4.4.1 概述
@@ -1540,7 +1565,7 @@ const VE = {
 
 #### 4.9.2 实时性
 
-- 工作台数据**不实时刷新**，进入设置页时加载（见 3.4 mockup）
+- 工作台数据**不实时刷新**，进入设置页时加载（见 3.4 mockup）；默认选中的工作台 tab 在初次渲染时即加载（v0.6.0 修复：此前仅手动切换 tab 才触发，初次进入统计卡与格子空白）
 - 编辑中实时展示：字数统计在状态栏实时更新（每次按键后重新计算当前文件字符数）
 
 ### 4.10 AI 助手与 MCP 服务器
@@ -1674,6 +1699,7 @@ system 提示词（VE 写作助手身份 + 工具使用指引）拼入消息
 | `config`     | key、value                                              | VE 全局与用户配置（key-value）                                   |
 | `user_stats` | id、user_id、date、words_added、push_count、sync_count、login_count | 按天聚合的写作/操作统计（见 3.4 工作台、6 章 Stats API）；每次保存时按当日字数差值累加 words_added，push/sync/login 各自 +1 |
 | `ai_config` | user_id、base_url、api_key、model、temperature、mcp_enabled、mcp_token | AI 助手与 MCP 服务器配置（见 4.10）；当前实现为 `data/ai/<username>.json` |
+| `last_workspace` | user_id、doc_id、updated_at | 上次使用的工作区（跨设备自动恢复，见 4.3.5）；当前实现为 `data/<username>/last_workspace.json` |
 
 ## 6. API 完整参考
 
@@ -1736,6 +1762,8 @@ system 提示词（VE 写作助手身份 + 工具使用指引）拼入消息
 | DELETE | `/api/workspaces/<doc_id>` | ✓    | 关闭工作区   |
 | POST   | `/api/workspaces/scan`     | ✓    | 扫描目录文件 |
 | POST   | `/api/fs/children`         | ✓    | 浏览文件系统 |
+| GET    | `/api/workspace/last`      | ✓    | 读取上次使用的工作区（跨设备自动恢复，见 4.3.5；不可用时返回空） |
+| POST   | `/api/workspace/last`      | ✓    | 记录上次使用的工作区（openFile/openWorkspace 时由前端异步上报） |
 
 ### Access
 

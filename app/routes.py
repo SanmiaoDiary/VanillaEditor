@@ -17,7 +17,7 @@ from app.ai import tools as ai_tools
 
 DEFAULT_PORT = 58446
 # 后端版本单点（MCP serverInfo 等使用；与前端 VE_VERSION、DESIGN/CHANGELOG 同步 bump）
-VE_VERSION = "v0.5.6"
+VE_VERSION = "v0.6.0"
 
 
 def _port_free(host, port):
@@ -490,6 +490,9 @@ def create_app():
         return os.path.join(p, f"{username}.json")
 
     def _load_stats(username):
+        # v0.6.0 修复：import 必须在本函数作用域（原 import 在 _stats_path 内，此处 _json 为 NameError，
+        # stats 文件存在时 /api/stats* 全家 500——统计功能自 v0.4.4 起从未真正工作过）
+        import json as _json
         p = _stats_path(username)
         if not os.path.exists(p):
             return []
@@ -500,6 +503,7 @@ def create_app():
             return []
 
     def _save_stats(username, entries):
+        import json as _json  # 同上（v0.6.0 修复）
         p = _stats_path(username)
         with open(p, "w", encoding="utf-8") as f:
             _json.dump(entries, f, ensure_ascii=False, indent=2)
@@ -526,7 +530,20 @@ def create_app():
     def stats_report():
         """Log a daily stats entry. Accepts auth token or no-auth (for ESP-32)."""
         data = request.get_json() or {}
-        username = g.username if hasattr(g, 'username') and g.username else None
+        # v0.6.0 修复归属：本端点免鉴权（ESP-32 场景），g.username 从未定义——
+        # 此前带 token 的上报也全部落到 guest.json，用户自己的 stats 文件永远为空。
+        # 现优先解析 Bearer JWT 归属真实用户（含 token_version 吊销校验），
+        # 无/无效 token（ESP-32）仍按 body.username/guest 兜底
+        username = None
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            try:
+                payload = jwt.decode(auth_header[7:], app.config["JWT_SECRET"], algorithms=["HS256"])
+                u = _load_users().get(payload["sub"])
+                if u and payload.get("ver", 1) == u.get("token_version", 1):
+                    username = payload["sub"]
+            except jwt.InvalidTokenError:
+                username = None
         date_str = data.get("date")
         if not date_str:
             return jsonify({"error": "date required"}), 400
@@ -1449,6 +1466,64 @@ def create_app():
         cfg = _read_workspace_config(repo_path)
         ui = cfg.get("ui", {})
         return jsonify(ui)
+
+    # ── /api/workspace/last（上次工作区，跨设备自动恢复，DESIGN 4.3.5）──
+    # 存储：data/<username>/last_workspace.json（服务端 per-user 一份，跨设备语义的关键）
+
+    def _last_ws_path(username):
+        return os.path.join(app.config["DATA_DIR"], username, "last_workspace.json")
+
+    def _load_last_ws(username):
+        p = _last_ws_path(username)
+        if not os.path.exists(p):
+            return {}
+        try:
+            import json as _json
+            with open(p, encoding="utf-8") as f:
+                return _json.load(f)
+        except (_json.JSONDecodeError, OSError):
+            return {}
+
+    def _save_last_ws(username, doc_id):
+        import json as _json
+        from datetime import datetime as _dt, timezone as _tz
+        os.makedirs(os.path.dirname(_last_ws_path(username)), exist_ok=True)
+        with open(_last_ws_path(username), "w", encoding="utf-8") as f:
+            _json.dump({"doc_id": doc_id, "updated_at": _dt.now(_tz.utc).isoformat()},
+                       f, ensure_ascii=False, indent=2)
+
+    def _last_ws_available(username, doc_id):
+        """doc_id 仍在注册表且源目录可达才视为可用（工作区被关闭/目录消失时自动失效）"""
+        if not doc_id:
+            return False
+        entry = git_service.load_registry(username).get(doc_id)
+        return bool(entry and os.path.isdir(entry.get("source_path", "")))
+
+    @app.route("/api/workspace/last", methods=["GET"])
+    @require_auth
+    def workspace_last_get():
+        username = g.username
+        doc_id = _load_last_ws(username).get("doc_id", "")
+        if not _last_ws_available(username, doc_id):
+            # 记录不可用即清除（工作区已关闭/目录消失），前端走回退链
+            if doc_id and os.path.exists(_last_ws_path(username)):
+                os.remove(_last_ws_path(username))
+            return jsonify({"doc_id": ""})
+        entry = git_service.load_registry(username).get(doc_id, {})
+        return jsonify({"doc_id": doc_id, "name": entry.get("name", doc_id),
+                        "source_path": entry.get("source_path", "")})
+
+    @app.route("/api/workspace/last", methods=["POST"])
+    @require_auth
+    def workspace_last_set():
+        data = request.get_json() or {}
+        doc_id = data.get("doc_id", "")
+        if not doc_id:
+            return jsonify({"error": "doc_id required"}), 400
+        if not _last_ws_available(g.username, doc_id):
+            return jsonify({"error": "工作区不存在"}), 404
+        _save_last_ws(g.username, doc_id)
+        return jsonify({"ok": True})
 
     @app.route("/api/workspaces/scan", methods=["POST"])
     @require_auth

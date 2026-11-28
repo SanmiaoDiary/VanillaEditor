@@ -12,6 +12,22 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.6.0] - 2026-11-28
+
+### Added
+- **上次工作区跨设备自动恢复**（DESIGN 4.3.5）：服务端 per-user 记录上次使用的工作区（`data/<user>/last_workspace.json`），`openFile`/`openWorkspace` 时前端异步上报；进入编辑器时自动定位上次工作区并恢复该工作区的标签页/文件/滚动位置——同一账号在任何设备/浏览器登录表现一致（工作区原地模式下 `.ve/ve_workspace.json` 在服务器上仅一份，天然跨设备）。新增 `GET/POST /api/workspace/last`；工作区被关闭或源目录消失时记录自动失效走回退链；顺带修复 #/editor 路由 localStorage 回退分支 `return true` 提前退出跳过渲染的旧 bug
+
+### Fixed
+- **⚠️ 写作统计功能自 v0.4.4 起从未真正工作过（三重 bug 叠加，贡献图因此"不存在"）**：
+  1. `_load_stats`/`_save_stats` 使用 `_json` 但函数作用域内从未 import（`import json as _json` 在 `_stats_path` 局部）——stats 文件一旦存在，`/api/stats*` 全家 500；前端 try/catch 吞错无人察觉
+  2. `POST /api/stats/report` 为免鉴权端点（ESP-32 场景），`g.username` 从未定义——**带 token 的上报也全部落到 `guest.json`**，用户自己的 stats 文件永远为空；现优先解析 Bearer JWT 归属真实用户（含 token_version 校验），无 token 仍走 username/guest 兜底
+  3. `renderSetting` 初次渲染未对默认 tab（工作台）触发 `loadWorkspaceStats()`——即使前两条修复，首次进入设置页统计卡仍是 `-`、格子空白；现初次渲染即加载
+  修复后实测：上报 → 归属正确 → 读取 → 热力图 364 格渲染（移动端可横向滚动），统计卡显示今日/累计字数
+
+---
+
 ## [v0.5.6] - 2026-11-28
 
 ### Fixed

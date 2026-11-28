@@ -27,6 +27,11 @@
 
 ## 更新日志
 
+### v0.6.0 — 2026-11-28
+
+**feat:** 上次工作区跨设备自动恢复（DESIGN 4.3.5）——服务端 per-user last_workspace.json + GET/POST /api/workspace/last，openFile/openWorkspace 异步上报，进编辑器自动定位上次工作区并恢复 tabs/滚动（.ve 服务器一份跨设备共享）；顺带修 #/editor localStorage 回退 return true 提前退出跳过渲染的旧 bug
+**fix:** 写作统计自 v0.4.4 起从未工作（三重叠加：_load_stats/_save_stats 缺函数内 import 致 stats 文件存在即 500；report 免鉴权端点 g.username 未定义致带 token 上报全落 guest.json；renderSetting 初次渲染不对默认工作台 tab 触发加载）——现 JWT 优先归属 + import 修复 + 初次加载，热力图实测 364 格渲染
+
 ### v0.5.6 — 2026-11-28
 
 **fix:** 移动端两问题——设置抽屉点菜单跳回编辑器（`href="#"` 漏 return false，hash 落到未知路由被重定向）；编辑区只占半屏（渲染层未应用 mobilePreviewMode 二选一 + applyLayout 无条件应用桌面分屏比例钉死 50%，现移动端双 pane 常驻 d-none 切换、不应用分屏比例）
