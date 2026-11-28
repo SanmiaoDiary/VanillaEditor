@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.3';
+const VE_VERSION = 'v0.5.4';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -2403,9 +2403,6 @@ async function renderSetting() {
   app.innerHTML =
     '<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom border-secondary-subtle px-2 py-1 flex-shrink-0">' +
       '<div class="container-fluid">' +
-        '<button class="btn btn-sm btn-outline-secondary border-0 shadow-none d-none d-lg-block me-2" type="button" id="veSettingSidebarToggle" title="收起/展开侧边栏">' +
-          '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
-        '</button>' +
         '<span class="ve-settings-hamburger-spacer d-lg-none"></span>' +
         '<a class="navbar-brand ve-brand mb-0 mx-lg-0 mx-auto" href="#/editor"><i class="bi bi-journal-richtext me-1"></i><span class="ve-logo-text">VanillaEditor</span></a>' +
         '<button class="navbar-toggler border-0 shadow-none d-lg-none" type="button" id="veSettingsToggler" aria-label="展开菜单">' +
@@ -2414,7 +2411,7 @@ async function renderSetting() {
         '<div class="collapse navbar-collapse" id="veSettingsNav">' +
           '<ul class="navbar-nav me-auto">' +
             '<li class="nav-item"><a class="nav-link" href="#/editor"><i class="bi bi-pencil-square me-1"></i>编辑器</a></li>' +
-            '<li class="nav-item"><a class="nav-link active" href="#/setting"><i class="bi bi-gear me-1"></i>设置</a></li>' +
+            '<li class="nav-item"><a class="nav-link" href="#/setting"><i class="bi bi-gear me-1"></i>设置</a></li>' +
           '</ul>' +
           '<div class="dropdown">' +
             '<a class="nav-link dropdown-toggle p-0" href="#" data-bs-toggle="dropdown" role="button" aria-expanded="false">' +
@@ -2445,12 +2442,15 @@ async function renderSetting() {
     '<div class="d-flex flex-grow-1 overflow-hidden">' +
       '<nav class="d-flex flex-column flex-shrink-0 border-end border-secondary-subtle ve-setting-sidebar"' +
         ' id="veSettingSidebar"' +
-        (settingSidebarCollapsed ? ' style="display:none"' : ' style="width:200px"') +
-        '>' +
-        '<div class="p-3 border-bottom border-secondary-subtle">' +
-          '<span class="text-uppercase text-secondary" style="font-size:11px;letter-spacing:1px">设置</span>' +
+        ' style="width:' + (settingSidebarCollapsed ? '48px' : '200px') + '">' +
+        '<div class="d-flex align-items-center gap-1 px-2 py-2 border-bottom border-secondary-subtle">' +
+          '<button class="btn btn-sm border-0 shadow-none flex-shrink-0" type="button" id="veSettingSidebarToggle" title="收起/展开侧边栏">' +
+            '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>' +
+          '</button>' +
+          '<span class="text-uppercase text-secondary" style="font-size:11px;letter-spacing:1px;white-space:nowrap;overflow:hidden"' +
+            ' id="veSettingSidebarTitle"' + (settingSidebarCollapsed ? ' hidden' : '') + '>设置</span>' +
         '</div>' +
-        '<div class="flex-grow-1 overflow-auto py-2">' +
+        '<div class="flex-grow-1 overflow-auto py-2" id="veSettingMenuList"' + (settingSidebarCollapsed ? ' hidden' : '') + '>' +
           menuItems.map(m =>
             '<div class="ve-setting-menu-item px-3 py-2 cursor-pointer d-flex align-items-center gap-2' +
               (currentSettingTab === m.id ? ' active text-body bg-body-tertiary border-start border-primary' : ' text-secondary') + '"' +
@@ -2517,9 +2517,14 @@ function switchSettingTab(tab) {
 function toggleSettingSidebar() {
   settingSidebarCollapsed = !settingSidebarCollapsed;
   localStorage.setItem('ve_setting_sidebar_collapsed', settingSidebarCollapsed ? '1' : '0');
+  // v0.5.4：收起时侧栏缩为 48px 窄条（仅剩展开按钮），标题与菜单列表隐藏——
+  // 按钮固定在"设置"标题左侧左对齐，收起后仍有展开入口（旧方案 display:none 导致按钮随列消失）
   const sidebar = document.getElementById('veSettingSidebar');
-  if (sidebar) sidebar.style.display = settingSidebarCollapsed ? 'none' : '';
-  // 桌面顶栏收起按钮（移动端左侧列已隐藏，v0.5.2）
+  if (sidebar) sidebar.style.width = settingSidebarCollapsed ? '48px' : '200px';
+  const title = document.getElementById('veSettingSidebarTitle');
+  if (title) title.hidden = settingSidebarCollapsed;
+  const list = document.getElementById('veSettingMenuList');
+  if (list) list.hidden = settingSidebarCollapsed;
   const btn = document.getElementById('veSettingSidebarToggle');
   if (btn) btn.innerHTML = '<i class="bi bi-' + (settingSidebarCollapsed ? 'chevron-right' : 'chevron-left') + '"></i>';
 }

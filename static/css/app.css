@@ -3,8 +3,8 @@ html, body { height: 100%; }
 body { overflow: hidden; }
 #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 
-.ve-brand { color: var(--bs-secondary-color); font-weight: 600; text-decoration: none; transition: color .15s; }
-.ve-brand:hover, .ve-brand:focus { color: var(--ve-accent) !important; opacity: 1; }
+.ve-brand { color: var(--ve-accent); font-weight: 600; text-decoration: none; transition: color .15s; }
+.ve-brand:hover, .ve-brand:focus { color: var(--bs-secondary-color) !important; opacity: 1; }
 .ve-logo-text { white-space: nowrap; }
 
 /* activity bar */
@@ -24,6 +24,7 @@ body { overflow: hidden; }
   .ve-setting-sidebar { display: none !important; }
 }
 
+.ve-setting-sidebar { transition: width .15s; }
 .ve-tree-item { display: flex; align-items: center; padding: 4px 10px; cursor: pointer; gap: 6px; font-size: 13px; color: var(--bs-body-color); }
 .ve-tree-item:hover { background: var(--bs-hover-bg, rgba(255,255,255,.08)); }
 .ve-tree-item.on { background: rgba(255,255,255,.12); }

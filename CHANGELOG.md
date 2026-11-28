@@ -6,6 +6,16 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.5.4] - 2026-11-28
+
+### Fixed
+- **桌面端设置页顶栏收起按钮**（v0.5.3 用户反馈三条）：① 移出顶栏，改放左侧分组菜单列头部「设置」标题左侧（左对齐）；② 修复"收起后无展开入口"——收起不再整体隐藏侧栏（`display:none`），而是缩为 48px 窄条（仅剩展开按钮），按钮位置固定永远可点；③ 顶栏「编辑器/设置」链接颜色统一（移除设置页"设置"链接的 `active` 高亮）
+- **logo 默认/hover 颜色对调**（用户反馈"反了"）：`.ve-brand` 默认改为强调色 `--ve-accent`、hover 变次要色 `--bs-secondary-color`（原为默认灰、hover 青）
+
+---
+
 ## [v0.5.3] - 2026-11-28
 
 ### Changed

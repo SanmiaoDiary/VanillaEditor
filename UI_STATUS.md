@@ -53,6 +53,8 @@
 - [x] **15. 移动端四问题：工具条资源管理器按钮点击不开抽屉、设置分组 offcanvas 打不开、分组菜单无移动端收起入口、设置顶栏 chevron 错位**（DESIGN 3.6）✅ v0.5.2
   修复：① `setPanel` 移动端开/收判定改以 offcanvas 实际 show 状态为据（activePanel 判定在 renderEditor 重建后恒为 false，导致"开"永远不触发），重建前记录旧元素状态、重建后恢复/清理 + backdrop 残留防御；② `#veSettingsToggler` 在 renderSetting 与全局委托监听器各注册一个开合监听、两次 toggle 互相抵消（先开后关），移除 renderSetting 内重复监听；③ 设置分组 offcanvas 顶部新增「分组」行内嵌收起/展开按钮（与桌面 chevron 共用图标状态与 localStorage 持久化）；④ 桌面 chevron 按钮移至 logo 左侧（`d-none d-lg-block`）移动端隐藏，logo 移动端严格居中（左侧 44px 占位块与右侧汉堡等宽 + `mx-auto`）
   ✅ v0.5.3 修订（用户反馈）：移动端左侧 200px 分组菜单列整体隐藏（`.ve-setting-sidebar` 媒体查询 display:none），分组切换全由右侧设置 offcanvas 承担、内容全宽；v0.5.2 的抽屉内「分组」收起按钮随之移除
+- [x] **16. 桌面端设置页收起按钮位置/无效、导航链接颜色不一、logo 颜色反**（DESIGN 3.4）✅ v0.5.4
+  修复：① chevron 移出顶栏，放侧栏头部「设置」标题左侧（左对齐）；② 收起改缩为 48px 窄条（仅剩展开按钮）——旧方案 `display:none` 使按钮随列消失、收起后无展开入口；③ 设置页顶栏"设置"链接移除 `active`（与"编辑器"同色）；④ `.ve-brand` 默认色改 `--ve-accent`、hover 改 `--bs-secondary-color`（原默认灰/hover 青，用户反馈"反了"）
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

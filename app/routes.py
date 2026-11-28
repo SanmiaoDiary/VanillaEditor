@@ -17,7 +17,7 @@ from app.ai import tools as ai_tools
 
 DEFAULT_PORT = 58446
 # 后端版本单点（MCP serverInfo 等使用；与前端 VE_VERSION、DESIGN/CHANGELOG 同步 bump）
-VE_VERSION = "v0.5.3"
+VE_VERSION = "v0.5.4"
 
 
 def _port_free(host, port):
