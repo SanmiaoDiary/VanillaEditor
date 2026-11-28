@@ -101,6 +101,8 @@ body { overflow: hidden; }
 /* status bar（编辑器/设置页共用，颜色统一走 CSS 变量） */
 .ve-statusbar { height: 24px; background: var(--ve-statusbar-bg); color: #fff; }
 .ve-statusbar .cursor-pointer { cursor: pointer; }
+.ve-statusbar span { white-space: nowrap; }
+@media (max-width: 767.98px) { .ve-statusbar { gap: 8px !important; } }  /* 移动端收紧（v0.5.5）：版本号/时钟隐藏后防剩余项溢出 */
 
 /* misc */
 .ve-unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ve-unsaved); display: inline-block; flex-shrink: 0; }

@@ -8,6 +8,15 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.5.5] - 2026-11-28
+
+### Fixed
+- **移动端底部状态栏文字挤爆换行/溢出**（用户反馈）：版本号与时钟在 <768px 隐藏（`d-none d-md-inline`），保留分支/未保存/字数/行列/全屏按钮；状态栏间距移动端收紧 8px、文本 `white-space: nowrap` 防换行
+
+---
+
 ## [v0.5.4] - 2026-11-28
 
 ### Fixed

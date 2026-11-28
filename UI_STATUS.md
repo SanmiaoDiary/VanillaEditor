@@ -55,6 +55,8 @@
   ✅ v0.5.3 修订（用户反馈）：移动端左侧 200px 分组菜单列整体隐藏（`.ve-setting-sidebar` 媒体查询 display:none），分组切换全由右侧设置 offcanvas 承担、内容全宽；v0.5.2 的抽屉内「分组」收起按钮随之移除
 - [x] **16. 桌面端设置页收起按钮位置/无效、导航链接颜色不一、logo 颜色反**（DESIGN 3.4）✅ v0.5.4
   修复：① chevron 移出顶栏，放侧栏头部「设置」标题左侧（左对齐）；② 收起改缩为 48px 窄条（仅剩展开按钮）——旧方案 `display:none` 使按钮随列消失、收起后无展开入口；③ 设置页顶栏"设置"链接移除 `active`（与"编辑器"同色）；④ `.ve-brand` 默认色改 `--ve-accent`、hover 改 `--bs-secondary-color`（原默认灰/hover 青，用户反馈"反了"）
+- [x] **17. 移动端底部状态栏挤爆换行/溢出**（DESIGN 3.6）✅ v0.5.5
+  修复：版本号与时钟 <768px 隐藏（`d-none d-md-inline`，编辑器/设置两页状态栏统一），保留分支/未保存/字数/行列/全屏按钮；间距移动端收紧 8px（覆盖 `gap-3`）+ `span` nowrap 防换行溢出
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

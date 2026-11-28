@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.5.4';
+const VE_VERSION = 'v0.5.5';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -2262,8 +2262,8 @@ function renderEditor() {
       '<span class="d-flex align-items-center' + (editor.unsaved ? '' : ' d-none') + '" id="veUnsavedBar"><span class="text-warning me-1">*</span>未保存</span>' +
       '<span id="veWordCount" title="字数（含空白符）"></span>' +
       '<span class="ms-auto" id="veCursorPos">第 1 行 1 列</span>' +
-      '<span>VanillaEditor ' + VE_VERSION + '</span>' +
-      '<span id="veClock"></span><button class="btn btn-sm py-0 d-md-none" onclick="toggleFullscreen()" title="全屏"><i class="bi bi-arrows-fullscreen"></i></button>' +
+      '<span class="d-none d-md-inline">VanillaEditor ' + VE_VERSION + '</span>' +
+      '<span class="d-none d-md-inline" id="veClock"></span><button class="btn btn-sm py-0 d-md-none" onclick="toggleFullscreen()" title="全屏"><i class="bi bi-arrows-fullscreen"></i></button>' +
     '</div>';
 
   const ta = document.getElementById('veEditor');
@@ -2466,8 +2466,8 @@ async function renderSetting() {
       '</div>' +
     '</div>' +
     '<div class="ve-statusbar d-flex align-items-center gap-3 px-3 flex-shrink-0 small">' +
-      '<span class="ms-auto">VanillaEditor ' + VE_VERSION + '</span>' +
-      '<span id="veClock"></span><button class="btn btn-sm py-0 d-md-none" onclick="toggleFullscreen()" title="全屏"><i class="bi bi-arrows-fullscreen"></i></button>' +
+      '<span class="ms-auto d-none d-md-inline">VanillaEditor ' + VE_VERSION + '</span>' +
+      '<span class="d-none d-md-inline" id="veClock"></span><button class="btn btn-sm py-0 d-md-none" onclick="toggleFullscreen()" title="全屏"><i class="bi bi-arrows-fullscreen"></i></button>' +
     '</div>';
 
   const sc = document.getElementById('veSettingsMenuClose');
