@@ -14,6 +14,17 @@ All notable changes to VanillaEditor will be documented in this file.
 
 ---
 
+---
+
+## [v0.6.1] - 2026-11-28
+
+### Fixed
+- **移动端资源管理器抽屉：展开文件夹后抽屉自动关闭**（用户反馈）：`toggleWorkspace` 等 `renderEditor` 调用点重建 `#app`（含 offcanvas 本体）导致抽屉丢失。现把抽屉 show 状态的跨重建保持**统一收敛进 renderEditor**（重建前记录旧元素 show、重建后恢复 + 补 backdrop，v0.5.6 在 setPanel 内的临时方案随之简化），所有重建调用点统一生效
+- **移动端打开文件后抽屉自动收起**（用户反馈期望）：`openFile` 移动端主动收起抽屉——浏览文件树不关闭，选中文件即可阅读内容
+- 桌面端（≥992px）侧栏常驻不受影响
+
+---
+
 ## [v0.6.0] - 2026-11-28
 
 ### Added

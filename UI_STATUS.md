@@ -62,6 +62,8 @@
 - [x] **19. 上次工作区跨设备自动恢复 + 设置页贡献图初次空白**（DESIGN 4.3.5/4.9.2）✅ v0.6.0
   实现：服务端 `data/<user>/last_workspace.json` + `GET/POST /api/workspace/last`（openFile/openWorkspace 异步上报）；#/editor 恢复链改为 服务端 last → 该工作区 ui → localStorage → 兜底（顺带修回退分支 return true 跳过渲染）；工作区不可用时记录自动失效。修复 renderSetting 初次渲染不对默认"工作台"tab 调 loadWorkspaceStats 的缺陷（贡献图首次可见）。
   ⚠️ 实测揪出更深的三重叠加 bug（统计自 v0.4.4 起从未工作）：`_load_stats`/`_save_stats` 缺函数内 `import json as _json`（stats 文件存在即 500）；`/api/stats/report` 免鉴权端点带 token 上报全落 guest.json（g.username 未定义，现 Bearer JWT 优先归属）；初次不加载。修复后热力图 364 格实测渲染
+- [x] **20. 移动端资源管理器抽屉：展开文件夹即关闭、打开文件不收起**（DESIGN 3.6）✅ v0.6.1
+  修复：抽屉 show 状态跨重建保持统一收敛进 renderEditor（重建前记录旧元素 show、重建后恢复 + 补 backdrop——toggleWorkspace/refreshSidebar 等全部 renderEditor 调用点统一生效，v0.5.6 setPanel 内临时方案简化）；openFile 移动端主动收起抽屉（选中文件即可阅读，浏览文件树不关闭）
   修复：① 工具条文件资源管理器按钮图标 `bi-list`→`bi-files`（DESIGN 3.6 同步修正），`setPanel` 改 Bootstrap 原生 Offcanvas API（原 wasActive 逻辑使点击永远走"收起"分支 + 手造 backdrop 与实例冲突）；② `toggleExt` 在抽屉打开时不再整体重绘（重绘销毁 offcanvas DOM 导致 backdrop 残留锁死页面），挂 `hidden.bs.offcanvas` 后应用，抽屉保持打开可连续操作；`renderEditor` 开头防御清理残留遮罩；③ `#app` 补 `100dvh`（移动端地址栏 100vh 问题）、`.ve-split .pane` 补 `min-height: 0`
 
 ## 二、设计已定、待实现（新增功能）

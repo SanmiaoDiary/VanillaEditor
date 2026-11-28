@@ -1,5 +1,5 @@
 ﻿// ── Version（单点定义，状态栏/关于页/登录页共用）──────────────
-const VE_VERSION = 'v0.6.0';
+const VE_VERSION = 'v0.6.1';
 
 // ── Router ───────────────────────────────────────────────────
 const Router = {
@@ -588,6 +588,16 @@ async function openFile(docId, filePath) {
   openTabs = openTabs.filter(t => t.id !== tabId);
   openTabs.unshift({ id: tabId, docId, filePath, label: filePath.split('/').pop(), content: r ? r.content : '', unsaved: false, scrollPos: 0 });
   activeTabId = tabId;
+  // v0.6.1：移动端打开文件后自动收起抽屉（用户预期：选中文件即可阅读内容；
+  // 浏览文件树——展开/收起文件夹——不关闭，由 renderEditor 的抽屉保持机制承担）
+  if (window.innerWidth < 992) {
+    const sb = document.getElementById('veSidebar');
+    if (sb && sb.classList.contains('show')) {
+      sb.classList.remove('show');
+      document.querySelector('.offcanvas-backdrop')?.remove();
+      document.body.classList.remove('modal-open');
+    }
+  }
   if (location.hash !== '#/editor') { Router.go('#/editor'); return; }
   renderEditor();
 }
@@ -791,28 +801,26 @@ async function removeRemote(name) {
 // ── Menu actions ─────────────────────────────────────────────
 function setPanel(panel) {
   // 移动端面板按钮：点击"非展开"状态 → 打开抽屉；再次点击"当前已展开"面板的按钮 → 收起。
-  // 注意（v0.5.2）：renderEditor() 会整体重建 #app（含 veSidebar offcanvas 本体），
-  // 因此必须在重建前记录旧元素的 show 状态作为判定依据，重建后按需恢复/清理，
-  // 否则新元素恒为 show=false 导致"第二次点击被误判为打开"而永远收不起来。
+  // v0.6.1：抽屉 show 状态的跨重建保持已统一收敛到 renderEditor（重建前记录、重建后恢复），
+  // 此处只负责开/关的意图表达。
   const wasActive = activePanel === panel;
   const oldEl = document.getElementById('veSidebar');
-  const wasShown = !!(oldEl && oldEl.classList.contains('show'));
+  const wasShown = !!(oldEl && oldEl.classList.contains('show') && window.innerWidth < 992);
   activePanel = panel;
   renderEditor();
   if (window.innerWidth >= 992) return;
   const el = document.getElementById('veSidebar');
-  if (!el || !window.bootstrap || !window.bootstrap.Offcanvas) return;
-  const oc = window.bootstrap.Offcanvas.getOrCreateInstance(el);
+  if (!el) return;
   if (wasActive && wasShown) {
-    // 再次点击当前面板 → 收起：重绘已丢弃 show 类，清掉 backdrop 残留（v0.4.4 同类防御）
+    // 再次点击当前面板 → 收起。手动移除（renderEditor 恢复时是手动 add 的 show 类，
+    // Bootstrap 实例内部 _isShown 不同步，oc.hide() 会因"未显示"直接返回）
+    el.classList.remove('show');
     document.querySelector('.offcanvas-backdrop')?.remove();
     document.body.classList.remove('modal-open');
-  } else if (wasShown) {
-    // 打开状态下切换面板（files→git 等）：重绘后补回 show 类保持抽屉打开（backdrop 在 body 上未受影响）
-    el.classList.add('show');
-  } else {
-    oc.show();
+  } else if (!wasShown) {
+    window.bootstrap?.Offcanvas.getOrCreateInstance(el).show();
   }
+  // 打开状态下切换面板：renderEditor 已保持抽屉，无需动作
 }
 
 function initOffcanvasDelegate() {
@@ -1949,9 +1957,13 @@ function renderEditor() {
   // 由 mobilePreviewMode 决定，不受桌面"默认工作区布局"设置影响——
   // 旧代码渲染时只看 layoutMode，移动端也渲染上下分屏导致编辑区只占半屏
   const effLayout = window.innerWidth < 768 ? (mobilePreviewMode ? 'preview-only' : 'editor-only') : layoutMode;
-  // 防御：清理残留的 offcanvas backdrop（重绘时 offcanvas DOM 被替换，Bootstrap 遮罩可能残留锁死页面）
-  const liveDrawer = document.querySelector('.offcanvas.show');
-  if (!liveDrawer) {
+  // v0.6.1：重建前记录移动端侧边栏抽屉的 show 状态——renderEditor 重建整个 #app（含 offcanvas 本体），
+  // 任何调用点（展开文件夹/切换面板/定时刷新）都会让抽屉消失；现统一在重建后恢复，
+  // 抽屉打开期间浏览文件树不再被打断，「打开文件」由 openFile 主动收起（DESIGN 3.6）
+  const oldSidebar = document.getElementById('veSidebar');
+  const drawerWasShown = !!(oldSidebar && oldSidebar.classList.contains('show') && window.innerWidth < 992);
+  // 防御：清理残留的 offcanvas backdrop——仅当抽屉本来就未展开时才清（避免误删保持中的遮罩）
+  if (!drawerWasShown) {
     document.querySelectorAll('.offcanvas-backdrop').forEach(b => b.remove());
     document.body.classList.remove('modal-open');
     document.body.style.overflow = '';
@@ -2278,6 +2290,21 @@ function renderEditor() {
       '<span class="d-none d-md-inline">VanillaEditor ' + VE_VERSION + '</span>' +
       '<span class="d-none d-md-inline" id="veClock"></span><button class="btn btn-sm py-0 d-md-none" onclick="toggleFullscreen()" title="全屏"><i class="bi bi-arrows-fullscreen"></i></button>' +
     '</div>';
+
+  // v0.6.1：重建后恢复移动端抽屉（浏览文件树期间保持打开；打开文件走 openFile 主动收起）
+  if (drawerWasShown) {
+    const sbNew = document.getElementById('veSidebar');
+    if (sbNew) {
+      sbNew.classList.add('show');
+      if (!document.querySelector('.offcanvas-backdrop')) {
+        const bp = document.createElement('div');
+        bp.className = 'offcanvas-backdrop fade';
+        document.body.appendChild(bp);
+        requestAnimationFrame(() => bp.classList.add('show'));
+      }
+      document.body.classList.add('modal-open');
+    }
+  }
 
   const ta = document.getElementById('veEditor');
   if (ta) {

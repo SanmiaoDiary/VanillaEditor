@@ -27,6 +27,10 @@
 
 ## 更新日志
 
+### v0.6.1 — 2026-11-28
+
+**fix:** 移动端资源管理器抽屉两问题（用户反馈）——展开文件夹后抽屉自动关闭（抽屉 show 状态跨重建保持统一收敛进 renderEditor，替代 v0.5.6 setPanel 内临时方案）；打开文件后抽屉自动收起（openFile 移动端主动收起，浏览文件树不关闭）
+
 ### v0.6.0 — 2026-11-28
 
 **feat:** 上次工作区跨设备自动恢复（DESIGN 4.3.5）——服务端 per-user last_workspace.json + GET/POST /api/workspace/last，openFile/openWorkspace 异步上报，进编辑器自动定位上次工作区并恢复 tabs/滚动（.ve 服务器一份跨设备共享）；顺带修 #/editor localStorage 回退 return true 提前退出跳过渲染的旧 bug
